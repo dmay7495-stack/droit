@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Révisions - Code de la Famille</title>
+    <style>
+    /* ================= VARIABLES & RESET ================= */
+    :root {
+        --ps5-bg: #050508;
+        --ps5-surface: rgba(25, 25, 35, 0.45);
+        --ps5-surface-hover: rgba(45, 45, 60, 0.6);
+        --ps5-blue: #0070cc;
+        --ps5-blue-glow: rgba(0, 112, 204, 0.6);
+        --ps5-gold: #f0c040;
+        --ps5-gold-glow: rgba(240, 192, 64, 0.4);
+        --text-main: #f5f5f7;
+        --text-muted: #a1a1a6;
+        
+        /* Courbe d'animation ultra-fluide avec léger rebond (Premium / iOS style) */
+        --ios-spring: cubic-bezier(0.175, 0.885, 0.32, 1.15);
+        --smooth-ease: cubic-bezier(0.25, 1, 0.3, 1);
+    }
+
+    * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, Helvetica, sans-serif;
+        -webkit-tap-highlight-color: transparent; /* Retire le rectangle bleu au clic sur mobile */
+    }
+
+    /* ================= FOND ANIMÉ (AURA PS5) ================= */
+    body {
+        background-color: var(--ps5-bg);
+        color: var(--text-main);
+        line-height: 1.6;
+        padding: 16px; /* Réduit pour plus d'espace sur mobile */
+        display: flex;
+        justify-content: center;
+        min-height: 100vh;
+        overflow-x: hidden;
+        position: relative;
+    }
+
+    /* Lueur animée en arrière-plan */
+    body::before {
+        content: '';
+        position: fixed;
+        top: -50%; left: -50%;
+        width: 200%; height: 200%;
+        background: radial-gradient(circle at 40% 40%, rgba(0, 112, 204, 0.12) 0%, transparent 40%),
+                    radial-gradient(circle at 60% 60%, rgba(240, 192, 64, 0.08) 0%, transparent 40%);
+        z-index: -2;
+        animation: auraMove 20s infinite alternate cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    @keyframes auraMove {
+        0% { transform: translate(0, 0) scale(1); }
+        50% { transform: translate(5%, 3%) scale(1.05); }
+        100% { transform: translate(-3%, -5%) scale(0.95); }
+    }
+
+    /* ================= PARTICULES LUMINEUSES ================= */
+    .particles-container {
+        position: fixed;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        pointer-events: none;
+        z-index: -1;
+    }
+
+    .particle {
+        position: absolute;
+        bottom: -10px;
+        background: white;
+        border-radius: 50%;
+        box-shadow: 0 0 10px 2px rgba(255, 255, 255, 0.4), 0 0 20px rgba(0, 112, 204, 0.4);
+        opacity: 0;
+        animation: floatUp linear infinite;
+    }
+
+    .particle:nth-child(1) { left: 15%; width: 3px; height: 3px; animation-duration: 10s; animation-delay: 0s; }
+    .particle:nth-child(2) { left: 35%; width: 4px; height: 4px; animation-duration: 14s; animation-delay: 2s; box-shadow: 0 0 10px 2px rgba(240, 192, 64, 0.4); }
+    .particle:nth-child(3) { left: 55%; width: 2px; height: 2px; animation-duration: 12s; animation-delay: 4s; }
+    .particle:nth-child(4) { left: 75%; width: 5px; height: 5px; animation-duration: 16s; animation-delay: 1s; }
+    .particle:nth-child(5) { left: 85%; width: 3px; height: 3px; animation-duration: 11s; animation-delay: 6s; }
+    .particle:nth-child(6) { left: 25%; width: 2px; height: 2px; animation-duration: 15s; animation-delay: 8s; box-shadow: 0 0 10px 2px rgba(240, 192, 64, 0.4); }
+
+    @keyframes floatUp {
+        0% { transform: translateY(0) translateX(0) scale(1); opacity: 0; }
+        15% { opacity: 0.8; transform: translateY(-15vh) translateX(10px) scale(1.2); }
+        85% { opacity: 0.6; transform: translateY(-85vh) translateX(-10px) scale(0.8); }
+        100% { transform: translateY(-105vh) translateX(0) scale(1); opacity: 0; }
+    }
+
+    /* ================= STRUCTURE DE L'APP ================= */
+    .app-container {
+        width: 100%;
+        max-width: 600px;
+        padding-top: 10px;
+        position: relative;
+        z-index: 1;
+    }
+
+    /* ================= TABS ================= */
+    .tabs {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 24px;
+        position: relative;
+        padding-bottom: 10px;
+        overflow-x: auto; /* Permet le scroll horizontal des onglets si trop nombreux sur mini écran */
+        scrollbar-width: none; /* Cache la scrollbar sur Firefox */
+        -webkit-overflow-scrolling: touch;
+    }
+    .tabs::-webkit-scrollbar { display: none; } /* Cache la scrollbar sur Chrome/Safari */
+
+    .tab-btn {
+        background: transparent;
+        border: none;
+        color: var(--text-muted);
+        font-weight: 600;
+        font-size: 15px;
+        cursor: pointer;
+        transition: all 0.4s var(--ios-spring);
+        padding: 6px 12px;
+        position: relative;
+        white-space: nowrap; /* Évite que le texte saute à la ligne */
+    }
+
+    /* Désactive l'effet de hover au survol sur mobile pour éviter que le bouton reste "bloqué" en état survolé */
+    @media (hover: hover) {
+        .tab-btn:hover {
+            color: var(--text-main);
+            transform: translateY(-2px);
+        }
+    }
+
+    .tab-btn:active {
+        transform: scale(0.88);
+    }
+
+    .tab-btn.active {
+        color: var(--text-main);
+        text-shadow: 0 0 15px rgba(255, 255, 255, 0.6);
+    }
+
+    .tab-btn::after {
+        content: '';
+        position: absolute;
+        bottom: -4px;
+        left: 50%;
+        transform: translateX(-50%) scaleX(0);
+        width: 5px;
+        height: 5px;
+        background: var(--text-main);
+        border-radius: 50%;
+        box-shadow: 0 0 10px 2px rgba(255, 255, 255, 0.8);
+        transition: transform 0.5s var(--ios-spring);
+    }
+
+    .tab-btn.active::after {
+        transform: translateX(-50%) scaleX(1.5);
+    }
+
+    /* ================= CONTENT SECTIONS ================= */
+    .tab-content {
+        display: none;
+        opacity: 0;
+        transform: translateY(15px) scale(0.97);
+    }
+
+    .tab-content.active {
+        display: block;
+        animation: iosFadeIn 0.6s var(--ios-spring) forwards;
+    }
+
+    @keyframes iosFadeIn {
+        to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+
+    /* ================= ACCORDION ================= */
+    .accordion-item {
+        margin-bottom: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-radius: 14px;
+        background: var(--ps5-surface);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        overflow: hidden;
+        transition: all 0.4s var(--ios-spring);
+    }
+
+    .accordion-item:active {
+        transform: scale(0.98);
+    }
+
+    .accordion-header {
+        padding: 14px 16px;
+        cursor: pointer;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        color: var(--text-main);
+        font-weight: 600;
+        font-size: 15px;
+        user-select: none;
+    }
+
+    @media (hover: hover) {
+        .accordion-item:hover {
+            background: var(--ps5-surface-hover);
+            border-color: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+        }
+    }
+
+    .accordion-icon {
+        color: var(--text-muted);
+        transition: transform 0.5s var(--ios-spring);
+        font-size: 11px;
+        margin-left: 10px;
+    }
+
+    .accordion-item.open {
+        border-color: rgba(240, 192, 64, 0.4);
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+        transform: scale(1.01);
+    }
+
+    .accordion-item.open .accordion-icon {
+        transform: rotate(180deg);
+        color: var(--ps5-gold);
+    }
+
+    .accordion-body {
+        display: grid;
+        grid-template-rows: 0fr;
+        transition: grid-template-rows 0.5s var(--ios-spring);
+    }
+
+    .accordion-item.open .accordion-body {
+        grid-template-rows: 1fr;
+    }
+
+    .accordion-content {
+        overflow: hidden;
+    }
+
+    .accordion-inner-content {
+        padding: 0 16px 16px 16px;
+        color: var(--text-muted);
+        font-size: 13.5px;
+        opacity: 0;
+        transform: translateY(-8px);
+        transition: opacity 0.4s ease 0.05s, transform 0.4s var(--ios-spring) 0.05s;
+    }
+
+    .accordion-item.open .accordion-inner-content {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    .accordion-inner-content ul { padding-left: 16px; }
+    .accordion-inner-content li, .accordion-inner-content p { margin-bottom: 8px; }
+
+    /* ================= FLASHCARDS ================= */
+    .progress-header {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-muted);
+        margin-bottom: 8px;
+    }
+
+    .progress-bar {
+        height: 5px;
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 6px;
+        overflow: hidden;
+        margin-bottom: 24px;
+    }
+
+    .progress-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, var(--ps5-gold), #fff0b3);
+        box-shadow: 0 0 15px var(--ps5-gold-glow);
+        transition: width 0.8s var(--ios-spring);
+        border-radius: 6px;
+    }
+
+    .flashcard-scene {
+        perspective: 1200px;
+        margin-bottom: 24px;
+        animation: idleFloat 6s ease-in-out infinite;
+    }
+
+    @keyframes idleFloat {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-6px); }
+    }
+
+    .flashcard {
+        width: 100%;
+        min-height: 200px; /* Légèrement réduit pour s'adapter aux écrans plus courts */
+        position: relative;
+        transition: transform 0.8s var(--ios-spring);
+        transform-style: preserve-3d;
+        cursor: pointer;
+    }
+
+    .flashcard:active { transform: scale(0.95); }
+    .flashcard.is-flipped:active { transform: rotateY(180deg) scale(0.95); }
+    .flashcard.is-flipped { transform: rotateY(180deg); }
+
+    .card-face {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        backface-visibility: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 20px; /* Plus compact sur mobile */
+        border-radius: 16px;
+        background: var(--ps5-surface);
+        backdrop-filter: blur(30px);
+        -webkit-backdrop-filter: blur(30px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .card-front {
+        color: var(--text-main);
+        font-weight: 600;
+        font-size: 17px;
+    }
+
+    .card-back {
+        background: linear-gradient(135deg, rgba(41, 121, 255, 0.15), rgba(0, 112, 204, 0.05));
+        border-color: rgba(41, 121, 255, 0.4);
+        color: var(--text-main);
+        font-weight: 400;
+        font-size: 15.5px;
+        transform: rotateY(180deg);
+        box-shadow: 0 0 30px rgba(0, 112, 204, 0.15) inset, 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    /* ================= CONTROLES (RESPONSIVE GRID) ================= */
+    .flashcard-controls {
+        display: flex;
+        gap: 12px;
+    }
+
+    .btn-control {
+        flex: 1;
+        padding: 14px;
+        border-radius: 12px;
+        border: none;
+        font-weight: 600;
+        font-size: 14.5px;
+        cursor: pointer;
+        transition: all 0.4s var(--ios-spring);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+    }
+
+    .btn-control:active {
+        transform: scale(0.92);
+    }
+
+    .btn-next { 
+        background: var(--ps5-surface); 
+        color: var(--text-main); 
+        border: 1px solid rgba(255,255,255,0.1);
+    }
+    .btn-know { 
+        background: rgba(240, 192, 64, 0.15); 
+        color: var(--ps5-gold); 
+        border: 1px solid rgba(240, 192, 64, 0.3);
+    }
+
+    @media (hover: hover) {
+        .btn-next:hover { background: rgba(255,255,255,0.15); transform: translateY(-2px); }
+        .btn-know:hover { background: rgba(240, 192, 64, 0.25); box-shadow: 0 0 20px var(--ps5-gold-glow); transform: translateY(-2px); }
+    }
+
+    /* ================= MEDIA QUERIES (ÉCRANS ULTRA SMARTPHONES < 400px) ================= */
+    @media (max-width: 400px) {
+        body {
+            padding: 12px;
+        }
+        
+        .tab-btn {
+            font-size: 14px;
+            padding: 4px 8px;
+        }
+
+        .accordion-header {
+            font-size: 14px;
+            padding: 12px 14px;
+        }
+
+        .card-front { font-size: 15.5px; }
+        .card-back { font-size: 14px; }
+        
+        /* Sur les écrans minuscules, on empile les boutons l'un sur l'autre */
+        .flashcard-controls {
+            flex-direction: column-reverse; /* Met le bouton principal "Suivant" en haut, plus accessible */
+            gap: 10px;
+        }
+        
+        .btn-control {
+            padding: 12px;
+            font-size: 14px;
+        }
+    }
+</style>
+</head>
+<body>
+    <div class="particles-container">
+    <div class="particle"></div>
+    <div class="particle"></div>
+    <div class="particle"></div>
+    <div class="particle"></div>
+    <div class="particle"></div>
+    <div class="particle"></div>
+</div>
+
+<div class="app-container">
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('resume', this)">Résumé</button>
+        <button class="tab-btn" onclick="switchTab('fiches', this)">Fiches</button>
+        <button class="tab-btn" onclick="switchTab('exercices', this)">Exercices</button>
+    </div>
+
+    <div id="resume" class="tab-content active">
+        <div id="resume-container"></div>
+    </div>
+
+    <div id="fiches" class="tab-content">
+        <div class="progress-header">
+            <span id="flashcard-counter">1 / X</span>
+            <span id="flashcard-known">0 connues</span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progress-fill"></div>
+        </div>
+
+        <div class="flashcard-scene" onclick="flipCard()">
+            <div class="flashcard" id="flashcard">
+                <div class="card-face card-front" id="card-front">Question</div>
+                <div class="card-face card-back" id="card-back">Réponse</div>
+            </div>
+        </div>
+
+        <div class="flashcard-controls">
+            <button class="btn-control btn-next" onclick="nextCard(false)">Suivante</button>
+            <button class="btn-control btn-know" onclick="nextCard(true)">Je connais ✓</button>
+        </div>
+    </div>
+
+    <div id="exercices" class="tab-content">
+        <div id="exercices-container"></div>
+    </div>
+</div>
+
+<script>
+    // ================= DATA =================
+    const summaryData = [
+        {
+            title: "Chap. 1 — Le Nom",
+            content: [
+                "Le nom désigne une personne dans la vie sociale et juridique (Art 56 CF).",
+                "Principes : éléments constitutifs, immutabilité de l'ordre/orthographe, obligation d'adjonction si homonymie familiale (Art 57), appartenance au patrimoine culturel congolais (Art 58), respect de la moralité.",
+                "Attribution : par les parents (Art 59), par l'OEC si parents inconnus (Art 60), par la famille maternelle si père inconnu et mère décédée, usage du nom du mari par l'épouse (Art 62), nom de l'adoptant pour l'adopté (Art 63).",
+                "Changement/modification/radiation : principe d'immutabilité réaffirmé (Art 64), mais changement possible par jugement pour juste motif ; radiation si contraire à l'art 58 ; les juges vérifient l'absence d'atteinte aux tiers.",
+                "Protection (Art 67) : droit d'agir en justice contre usurpation, mais usage professionnel ne doit pas créer de confusion dommageable.",
+                "Pénalités : usurpation volontaire (Art 69, 7j-3mois) ; attribution en violation art 58 (Art 70, 30j max)."
+            ]
+        },
+        {
+            title: "Chap. 2 — L'État civil",
+            content: [
+                "L'état civil = ensemble des qualités juridiques d'une personne (individu, famille, société) ; preuve uniquement par actes de l'état civil.",
+                "Bureaux : bureau principal (commune/secteur/chefferie) et bureaux secondaires créés par le gouverneur.",
+                "Officiers de l'état civil (OEC) : maires, bourgmestres, chefs de commune/secteur, ambassadeurs ; monopole pour recevoir déclarations et dresser actes authentiques ; interdiction d'agir pour soi/famille proche.",
+                "Registres : 3 registres principaux (naissance, décès, mariage) + 1 supplétoire, + registre des testaments. Clos annuellement avec table alphabétique. Erreur = marge diagonale 'annulé pour erreur'.",
+                "Actes : rédigés en français, signés par OEC et comparants (ou empreinte digitale). Délai : 30 jours (90 jours pour naissance). Au-delà, valeur de simple renseignement sauf jugement supplétif. Déclaration gratuite, copies payantes.",
+                "Surveillance par le président du Tripaix (vérif. annuelle) et le procureur. Rectification : d'office (erreurs matérielles) ou par jugement du TGI (défaut d'acte). Jugements supplétifs/rectificatifs opposables erga omnes, susceptibles d'appel.",
+                "Responsabilité civile (préjudice causé par l'OEC) et pénale (délit d'omission/d'action).",
+                "Naissance : déclaration sous 90 jours, par parents/proches/présents à l'accouchement. Enfant trouvé → procès-verbal + acte provisoire. Enfant mort-né → inscrit au registre des décès.",
+                "Décès : déclaré à l'OEC du lieu du décès ; registre spécial dans hôpitaux ; mort violente → PV de police judiciaire avant inhumation ; disparition avec mort certaine → jugement déclaratif de décès (Art 142-147).",
+                "Actes de notoriété : suppléent un acte manquant, pour faits antérieurs ou postérieurs à la loi ; nécessitent homologation par le tribunal (sauf exceptions) pour valoir acte d'état civil."
+            ]
+        },
+        {
+            title: "Chap. 3 — Domicile et résidence",
+            content: [
+                "Domicile (Art 161) = lieu du principal établissement. Deux éléments : matériel (habiter effectivement : demeure, affaires, famille, attaches...) et intentionnel (volonté d'y fixer ses activités).",
+                "Caractères : unité (un seul domicile sauf élection, Art 164), nécessité (tout le monde doit en avoir un), fixité (tant qu'il n'est pas changé avec les 2 éléments).",
+                "Sortes : domicile libre (choix personnel), domicile légal (imposé par la loi : femme mariée chez son mari Art 165 ; interdit/mineur chez le tuteur Art 166 ; personnes morales Art 167), domicile élu (écrit, Art 168), domicile dépendant (mineur/femme mariée).",
+                "Résidence (Art 169-172) : lieu de demeure habituelle, acquise après 1 mois de séjour (sauf commerçants). Une personne peut avoir PLUSIEURS résidences (contrairement au domicile, unique)."
+            ]
+        },
+        {
+            title: "Chap. 4 — Nationalité",
+            content: [
+                "Loi n°04/024 du 12/11/2004. Deux statuts : nationalité congolaise d'origine et d'acquisition. Principe : nationalité unique et exclusive (pas de double nationalité).",
+                "Reconnaissance (congolais d'origine) : par appartenance (groupes ethniques du Congo à l'indépendance), par filiation (un parent congolais, effet seulement si établi pendant la minorité), par présomption de la loi (enfant trouvé, enfant d'apatrides, enfant dont la nationalité étrangère ne se transmet pas).",
+                "Acquisition (5 modes) : naturalisation (intérêt réel pour la RDC, avis Assemblée nationale + décret), option (enfant d'un parent ayant acquis la nationalité ; conditions : 5 ans résidence, parler une langue congolaise, renoncer à l'autre nationalité), adoption, mariage (après 7 ans), naissance/résidence (enfant né en RDC de parents étrangers, dès 18 ans).",
+                "Conditions communes acquisition : majorité, déclaration individuelle, renonciation à l'autre nationalité, langue congolaise, bonne vie et mœurs, 7 ans résidence, absence de condamnation grave (trahison, crimes de guerre, terrorisme, crimes économiques...).",
+                "Perte/déchéance/recouvrement : perte automatique si acquisition d'une autre nationalité ; déchéance si fraude, conservation de la nationalité d'origine malgré acquisition, corruption. Recouvrement par décret (acquéreurs) ou par déclaration (congolais d'origine, avec liens manifestes).",
+                "Preuve : certificat de nationalité délivré par le ministre de la justice."
+            ]
+        },
+        {
+            title: "Chap. 5 — Absence et disparition",
+            content: [
+                "Absence = disparition du domicile sans nouvelles, sans mandataire. Présomption de vie : 1 an (sans mandataire) ou 3 ans (avec mandataire général).",
+                "Présomption d'absence (12 mois sans nouvelles) → le Tripaix nomme un administrateur des biens (distinct du mandataire désigné par l'absent lui-même).",
+                "Jugement déclaratif d'absence : rendu 6 mois après la requête → envoi en possession PROVISOIRE des biens aux héritiers (contre caution). Le conjoint peut s'opposer à l'envoi en maintenant le régime matrimonial.",
+                "Jugement déclaratif de décès : après 5 ans supplémentaires sans nouvelles → présomption de mort → envoi en possession DÉFINITIVE (ouverture succession). Si réapparition : restitution du capital existant, recours possible contre fraude. Autorise le conjoint à se remarier."
+            ]
+        },
+        {
+            title: "Chap. 6 — Capacité et incapacité (généralités)",
+            content: [
+                "Capacité = aptitude à être titulaire de droits (jouissance) ou à les exercer soi-même (exercice). Capacité générale (tous les actes) vs spéciale (actes particuliers).",
+                "Incapables : mineurs, majeurs aliénés interdits, majeurs faibles d'esprit/prodigues/affaiblis par l'âge placés sous curatelle.",
+                "Incapacité = régime de PROTECTION, pas une sanction. N'affecte pas la responsabilité délictuelle si discernement.",
+                "Actes des incapables = nuls de nullité RELATIVE (peuvent être validés par le protecteur).",
+                "Art 499 CF : accord des 2 époux requis pour certains actes patrimoniaux importants (vente immeuble commun, emprunt, donation > seuils) — protège la famille, pas les conjoints individuellement."
+            ]
+        },
+        {
+            title: "Chap. 7 — Les mineurs",
+            content: [
+                "Mineur = personne n'ayant pas 18 ans accomplis. Capacité de jouissance oui, d'exercice non. Placé sous l'autorité des parents/tuteur (représentation, assistance, autorisation, opposition).",
+                "Exceptions : affiliation de son enfant (mineur agit seul, Art 616), fille mineure pour convention d'affiliation, mère mineure peut agir en recherche de paternité, adopté > 15 ans consent personnellement (entendu dès 10 ans, Art 661).",
+                "Tutelle : régime de protection si filiation non établie / parents décédés ou incapables. Judiciaire ou testamentaire. Tuteur désigné par le tribunal sur proposition du conseil de famille (Art 224) — composé des parents/alliés + frères/sœurs majeurs.",
+                "Charges du tuteur : garde, éducation, gestion des biens. Interdictions : voyage du mineur > 3 ans à l'étranger, actes excédant la simple administration (sans avis conseil de famille + autorisation tribunal). Inventaire obligatoire à l'entrée en fonction (Art 233).",
+                "Fin de tutelle : majorité, mort du tuteur, décharge (faute grave ou condamnation pénale).",
+                "Tutelle de l'État : pour mineurs sans parents connus/abandonnés/orphelins sans famille (Art 239) — prévue par la loi mais pas encore appliquée.",
+                "Émancipation : anticipe la majorité pour un mineur mature (dès 15 ans accomplis), par jugement du Tribunal pour enfants sur requête des parents/tuteur. Seule l'émancipation JUDICIAIRE existe encore (celle de plein droit par mariage est caduque). Capacité limitée aux actes prévus par l'émancipation ; actes irréguliers = nullité relative, prescription 10 ans dès la majorité."
+            ]
+        },
+        {
+            title: "Chap. 8 — Autorité parentale",
+            content: [
+                "Ensemble des droits/obligations des parents envers l'enfant mineur (personne + patrimoine + protection/santé/moralité), exercés dans l'intérêt de l'enfant.",
+                "Jouissance légale des biens de l'enfant par les parents jusqu'à majorité/émancipation (sauf biens du travail séparé de l'enfant ou donnés avec exclusion). Cesse à 18 ans ou fin de l'autorité parentale.",
+                "Titulaires : parents conjointement ; conjoint survivant seul (avec contrôle du conseil de famille) ; parent gardien en cas de divorce/séparation ; délégataire majeur.",
+                "Perte/privation (Art 318) : jugement de déchéance, ou incapacité/absence/disparition/éloignement.",
+                "Déchéance : pour incitation à la débauche des enfants, infractions sur l'enfant, mauvais traitements/abus/négligence grave, abandon de famille — prononcée par le Tribunal pour enfants sur réquisition du MP, relevable."
+            ]
+        },
+        {
+            title: "Chap. 9 — Protection des personnes vulnérables",
+            content: [
+                "Interdiction judiciaire : assimile un majeur dément/imbécile à un mineur sous tutelle (régime de représentation). Demandée par parent, époux, MP ou tuteur, devant le Tripaix du lieu de résidence.",
+                "Effets : tuteur administre les biens + autorité tutélaire sous surveillance du conseil de famille. Actes irréguliers = nullité relative (prescription 10 ans dès mainlevée). Fin : avec la cause qui l'a déterminée, publication au journal officiel.",
+                "Curatelle : régime d'ASSISTANCE (pas représentation) pour faibles d'esprit, prodigues, personnes altérées par maladie/âge, ou toute personne le demandant. Curateur nommé par le Tripaix sur proposition du conseil de famille.",
+                "Effets : interdiction de plaider/transiger/emprunter/recevoir capital/aliéner/commercer SANS l'assistance du curateur (le tribunal peut limiter à certains actes)."
+            ]
+        },
+        {
+            title: "Chap. 10 — Droits de la personnalité",
+            content: [
+                "Droits subjectifs privés extrapatrimoniaux protégeant l'individualité, l'intégrité physique/morale et la vie privée. Distincts des droits de l'homme (opposables à l'État) bien qu'il y ait des recoupements (ex: vie privée).",
+                "Droit à la vie / intégrité physique : respect par autrui + liberté de disposer de soi (don d'organes, GPA, euthanasie, pratiques sexuelles, clonage) et de sa dépouille.",
+                "Droit à l'honneur / intégrité morale : sauvegarde dignité/honneur/réputation ; protection contre le harcèlement (sorte de 'viol moral').",
+                "Droit au respect de la vie privée : opposition aux investigations/révélations sur la vie privée ; enjeu renforcé par l'informatique (collecte de données personnelles).",
+                "Droit à l'image : droit personnel sur sa représentation/reproduction par un tiers — nécessite le consentement, indépendamment du motif de la diffusion."
+            ]
+        },
+        {
+            title: "Chap. 11 — Famille (généralités) et Fiançailles",
+            content: [
+                "Famille = parents (filiation) + alliés (mariage) ; conception large (élargie) en droit congolais. Formes : restreinte, élargie, monoparentale (non protégée par la loi), recomposée, homoparentale (inexistante en droit congolais).",
+                "Fiançailles = promesse de mariage, non obligatoire avant le mariage, non contraignante. Existent par échange de promesses coutumières, contrat entre familles, ou étapes du mariage familial en cours.",
+                "Forme régie par la coutume des fiancés (coutume de la fiancée en cas de conflit). Preuve par toute voie de droit ; pas d'inscription à l'état civil.",
+                "Rupture : pas fautive en soi, mais la faute peut naître des circonstances. Restitution des cadeaux sauf exceptions (iniquité, coutume contraire, condition de mariage). Action en 1 an dès la rupture."
+            ]
+        },
+        {
+            title: "Chap. 12 — Formation du mariage",
+            content: [
+                "Mariage (Art 330 CF) = acte civil, public, solennel entre homme et femme non déjà engagés, union légale et durable. Fondement constitutionnel : Art 40.",
+                "Conditions de fond : consentement personnel (représentation possible pour juste motif), capacité (18 ans révolus minimum), absence de prohibitions (ligne directe, frères/sœurs, alliés, adoptant/adopté, bigamie), délai de viduité de 300 jours pour la femme divorcée (réductible/supprimable selon preuve), interdiction pour l'interdit et l'enfant même émancipé.",
+                "La dot : obligatoire (pas de mariage sans dot, au moins versée en partie), régie par la coutume (créanciers, montant, témoins ; coutume de la femme en cas de conflit). Depuis 2016 : fixée selon les us et coutumes des futurs conjoints, non réévaluable. Procédure en cas de refus : conseil de famille → tribunal.",
+                "Conditions de forme : célébration en famille (puis enregistrement à l'OEC sous 3 mois, publication sous 15 jours) OU célébration directe devant l'OEC (avec publicité préalable).",
+                "Preuve du mariage : acte de mariage/livret de ménage ; à défaut, possession d'état d'époux (traités comme tels par eux-mêmes + famille + société, cumulatif) ; à défaut, acte de notoriété.",
+                "Sanctions : nullité (relative pour vice de consentement — ratifiable, 2 ans pour erreur sur la personne ; absolue dans certains cas comme mariage sans dot ou mineur < 18 ans). Bigamie/polygamie/polyandrie interdites et pénalement sanctionnées. OEC engageant sa responsabilité pénale en cas de violation."
+            ]
+        },
+        {
+            title: "Chap. 13 — Effets du mariage",
+            content: [
+                "Le ménage = époux + enfants non mariés à charge + personnes à charge alimentaire inscrites au livret. Séparation de fait ne met pas fin au ménage. Le mari est chef du ménage, mais gestion concertée (accord des 2 époux pour les actes juridiques, sauf exceptions : ester en justice contre l'autre, dispositions à cause de mort, absence de l'autre).",
+                "Communauté de vie : obligation de cohabitation et de consommer le mariage (relations sexuelles consenties — sans consentement = viol). Exception : séparation conventionnelle révocable à tout moment.",
+                "Devoirs réciproques : soins, assistance, fidélité, respect, considération, affection. Manquement → tentative de conciliation puis saisine du tribunal.",
+                "Adultère : infraction pénale, poursuite sur plainte du conjoint lésé uniquement (plainte retirable). Peine doublée si circonstances injurieuses (ex: au domicile conjugal)."
+            ]
+        },
+        {
+            title: "Chap. 14 — Dissolution du mariage",
+            content: [
+                "Causes : décès, divorce, remariage du conjoint après jugement déclaratif de décès de l'absent.",
+                "Décès : dissout le mariage de plein droit mais ne met pas fin aux liens de paternité/alliance. Dot non remboursable, solde non exigible.",
+                "Divorce : fondé sur la destruction irrémédiable de l'union conjugale. Présomption simple : séparation unilatérale > 3 mois. Présomption IRRÉFRAGABLE : absence prolongée 2 ans ou déclaration d'absence. Action strictement personnelle aux époux.",
+                "Procédure : requête → convocation/mise en garde → comparution → tentative de conciliation → (échec) introduction de l'action → débats à huis clos, décision en audience publique. Pas de divorce avant la 2e année de mariage (sauf exception).",
+                "Effets : dissolution du régime matrimonial, fin des devoirs réciproques, remboursement possible de la dot (selon coutume), quotité possible pour l'époux désavantagé, garde/autorité parentale fixées par le tribunal (ou accord parental)."
+            ]
+        },
+        {
+            title: "Chap. 15 — Filiation",
+            content: [
+                "Filiation = lien juridique enfant-parents (paternelle ou maternelle). Période légale de conception : entre le 300e et le 180e jour avant la naissance.",
+                "Filiation maternelle : par acte de naissance (nom de la mère), déclaration volontaire de maternité (la mère, même mineure, agit seule), ou action en recherche de maternité (possession d'état d'enfant : nom + traitement par la mère + par la société).",
+                "Filiation paternelle : présomption légale (enfant né pendant le mariage ou dans les 300j après dissolution), déclaration de paternité/affiliation (sous 12 mois, possible dès la conception et même après décès ; père même mineur agit seul), action en recherche de paternité (exercée par la mère pendant la minorité de l'enfant).",
+                "Paternité juridique : si filiation non établie, le tribunal désigne un père juridique parmi la famille maternelle.",
+                "Effets : égalité des droits entre tous les enfants ; introduction dans le foyer conjugal avec accord de l'autre conjoint ; obligation de nourrir/entretenir/éduquer."
+            ]
+        },
+        {
+            title: "Chap. 16 — Adoption",
+            content: [
+                "Crée un lien de filiation juridique entre personnes physiologiquement étrangères, distinct de la filiation d'origine.",
+                "Conditions : capacité (déchus de l'autorité parentale et catégories listées exclus) ; justes motifs + avantage pour l'adopté ; 5 ans de mariage minimum (sauf enfant du conjoint) ; maximum 3 enfants déjà en vie (sauf enfants du conjoint).",
+                "Consentements requis : conjoint, adopté lui-même si > 15 ans, parents de l'adopté."
+            ]
+        },
+        {
+            title: "Chap. 17 — Parenté et alliance",
+            content: [
+                "Parenté = lien entre individus descendant d'un auteur commun (filiation biologique, juridique ou adoptive). Ligne directe (ascendante/descendante) ou collatérale. Degré : 1 par génération (ligne directe) ou par addition jusqu'à l'auteur commun (ligne collatérale).",
+                "Alliance = lien entre un époux et la famille de l'autre. Mêmes règles de calcul de degré que la parenté ; sans effet au-delà du 4e degré collatéral ; subsiste malgré dissolution du mariage.",
+                "Autorité domestique : appartient au chef du ménage sur tous ses membres ; responsabilité du chef de famille pour les dommages causés par les mineurs sous sa garde.",
+                "Obligation alimentaire : légale ou conventionnelle, entre parents en ligne directe et collatéraux proches (frères/sœurs, oncles/tantes, neveux/nièces), réciproque. Parents-enfants inaptes : obligation absolue, jamais exonérée. Conditions : besoin réel + incapacité de subvenir par son travail (sauf études en cours). Exécution en nature ou par pension alimentaire."
+            ]
+        }
+    ];
+
+    const flashcardsData = [
+        { q: "Quel article du Code de la famille définit le mariage ?", a: "Article 330 — acte civil, public et solennel entre un homme et une femme non engagés dans un précédent mariage." },
+        { q: "Combien de registres principaux de l'état civil existe-t-il ?", a: "3 registres principaux (naissances, décès, mariages) + 1 registre supplétoire + 1 registre spécial des testaments." },
+        { q: "Quel est le délai de rédaction normal d'un acte de l'état civil ?", a: "30 jours (90 jours pour les actes de naissance)." },
+        { q: "Qui désigne le tuteur d'un mineur ?", a: "Le Tribunal pour enfants ou le Tribunal de paix, sur proposition du conseil de famille (Art 224)." },
+        { q: "À partir de quel âge un mineur peut-il être émancipé ?", a: "15 ans accomplis, par jugement du Tribunal pour enfants." },
+        { q: "Quels sont les deux éléments constitutifs du domicile ?", a: "L'élément matériel (habitation effective) et l'élément intentionnel (volonté d'y fixer son établissement principal)." },
+        { q: "Une personne peut-elle avoir plusieurs résidences ?", a: "Oui (Art 171), contrairement au domicile qui obéit au principe d'unicité." },
+        { q: "Quels sont les deux statuts de la nationalité congolaise ?", a: "La nationalité congolaise d'origine et la nationalité congolaise d'acquisition." },
+        { q: "Citez les 5 modes d'acquisition de la nationalité congolaise.", a: "Naturalisation, option, adoption, mariage, naissance ou résidence en RDC." },
+        { q: "Après combien d'années de mariage un étranger peut-il acquérir la nationalité congolaise par mariage ?", a: "7 ans, sous conditions (communauté de vie maintenue, conjoint congolais ayant conservé sa nationalité)." },
+        { q: "Quelle est la durée de présomption de vie sans mandataire général ?", a: "1 an (3 ans si un mandataire général a été constitué)." },
+        { q: "Quel est l'effet du jugement déclaratif d'absence ?", a: "Envoi en possession PROVISOIRE des biens de l'absent aux héritiers, contre caution." },
+        { q: "Quelle différence entre capacité de jouissance et capacité d'exercice ?", a: "Jouissance = être titulaire de droits ; exercice = pouvoir exercer soi-même ses droits." },
+        { q: "Quelle est la nature de la nullité des actes accomplis par un incapable ?", a: "Nullité RELATIVE — l'acte peut être validé par le représentant légal." },
+        { q: "Qui compose le conseil de famille ?", a: "Les parents/alliés du père et de la mère, et les frères et sœurs majeurs du mineur." },
+        { q: "Quelle est la différence entre interdiction judiciaire et curatelle ?", a: "Interdiction = régime de représentation (assimilé au mineur sous tutelle) ; curatelle = régime d'assistance (la personne agit, mais assistée)." },
+        { q: "Quel est le délai légal de conception présumé par la loi ?", a: "Entre le 300e et le 180e jour avant la date de naissance." },
+        { q: "Comment s'établit normalement la filiation maternelle ?", a: "Par le seul fait de la naissance, via l'acte de naissance mentionnant le nom de la mère." },
+        { q: "Quelle est la présomption légale de paternité ?", a: "L'enfant né pendant le mariage ou dans les 300 jours après sa dissolution a pour père le mari de la mère." },
+        { q: "Combien de temps maximum après combien de mariage peut-on demander l'adoption ?", a: "L'adoption ne peut être demandée qu'après 5 ANS de mariage (sauf s'il s'agit de l'enfant du conjoint)." },
+        { q: "Quel est le nombre maximum d'enfants déjà vivants pour pouvoir adopter ?", a: "Moins de 3 enfants en vie (max 3 enfants adoptés, sauf enfants du conjoint)." },
+        { q: "Quelles sont les causes de dissolution du mariage ?", a: "Le décès, le divorce, le nouveau mariage du conjoint après jugement déclaratif de décès de l'absent." },
+        { q: "Sur quelle base se fonde l'action en divorce ?", a: "La destruction irrémédiable de l'union conjugale." },
+        { q: "Quelle est la présomption irréfragable de destruction de l'union conjugale ?", a: "L'absence prolongée pendant 2 ans, ou la déclaration d'absence." },
+        { q: "Quel est le délai de viduité pour la femme divorcée ?", a: "300 jours à compter de la dissolution/annulation du mariage précédent (réductible sous conditions)." },
+        { q: "Qu'est-ce que la dot ?", a: "Ensemble de biens/argents remis par le futur époux (et sa famille) à la famille de la future épouse en vue du mariage. Le mariage ne peut être célébré sans versement au moins partiel." },
+        { q: "Le mariage est-il possible sans dot ?", a: "Non — un mariage contracté sans dot est nul." },
+        { q: "Quelle est la durée maximale d'absence à l'étranger autorisée par le tuteur pour un mineur sans autorisation spéciale ?", a: "3 ans." },
+        { q: "Quel est le délai pour intenter une action fondée sur la rupture des fiançailles ?", a: "1 an à partir du jour de la rupture (forclusion)." },
+        { q: "Au-delà de quel degré l'alliance ne produit-elle plus d'effet en ligne collatérale ?", a: "Au-delà du 4e degré." }
+    ];
+
+    const exercisesData = [
+        {
+            q: "Marie, mineure de 16 ans, accouche d'un enfant né hors mariage. Peut-elle seule faire une déclaration volontaire de maternité ?",
+            a: "Oui. La mère, même mineure et même incapable, peut faire seule une déclaration volontaire de maternité devant l'OEC. Elle agit seule pour cet acte, par exception au régime général d'incapacité du mineur."
+        },
+        {
+            q: "Un homme disparaît depuis 4 ans sans nouvelles, sans avoir laissé de mandataire. Peut-on déjà demander le jugement déclaratif de décès ?",
+            a: "Non, pas encore directement par cette voie ordinaire. Il faut d'abord la présomption d'absence (12 mois), puis le jugement déclaratif d'absence (6 mois après requête, donnant lieu à l'envoi en possession provisoire), puis attendre 5 ANS SUPPLÉMENTAIRES depuis la cessation de la présomption de vie pour obtenir le jugement déclaratif de décès (envoi en possession définitive). Sauf si les circonstances rendent la mort certaine (Art. 142), auquel cas un jugement déclaratif de décès peut être demandé directement."
+        },
+        {
+            q: "Un couple veut se marier après seulement 2 ans de mariage et souhaite adopter un enfant qui n'est pas l'enfant de l'un d'eux. Est-ce possible ?",
+            a: "Non. L'adoption ne peut être demandée qu'après 5 ans de mariage, sauf s'il s'agit de l'enfant du conjoint (auquel cas la condition des 5 ans ne s'applique pas)."
+        },
+        {
+            q: "Un tuteur veut vendre un immeuble appartenant à son pupille mineur. Peut-il le faire seul ?",
+            a: "Non. La vente d'un immeuble excède la simple administration : le tuteur doit obtenir l'avis du conseil de famille ET l'autorisation du Tribunal avant de poser cet acte."
+        },
+        {
+            q: "Jean, 19 ans, a été émancipé à 16 ans par jugement. Peut-il poser tous les actes juridiques sans représentation ?",
+            a: "Non, seulement les actes pour lesquels l'émancipation a été accordée. Pour les autres actes (ceux pour lesquels il reste incapable), il doit être représenté par ses parents ou son tuteur. Les actes irréguliers sont nuls de nullité relative."
+        },
+        {
+            q: "Une femme veut se remarier 6 mois après son divorce, alors qu'elle prouve médicalement qu'elle n'est pas enceinte. Est-ce possible ?",
+            a: "Oui, c'est possible. Le tribunal peut supprimer le délai de viduité (normalement 300 jours) si la femme fait établir médicalement qu'elle n'est pas enceinte, ou si l'impossibilité de cohabiter avec l'ex-mari a duré au moins 100 jours."
+        },
+        {
+            q: "Un officier de l'état civil inscrit dans un acte un élément que les comparants n'ont pas déclaré. Est-ce permis ?",
+            a: "En principe non (Art 93) — l'OEC ne peut inscrire que les éléments déclarés par les comparants. Exception : en cas d'irrégularité constatée dans les éléments déclarés, il peut agir mais doit aviser le magistrat du parquet."
+        },
+        {
+            q: "Deux personnes vivent ensemble depuis 10 ans, se traitent comme époux, sont considérées comme tels par leur famille et la société, mais n'ont aucun acte de mariage ni trace d'enregistrement. Sont-elles mariées juridiquement ?",
+            a: "Pas nécessairement de manière automatique : la possession d'état d'époux est un MOYEN DE PREUVE du mariage en cas de perte de l'acte (« à défaut de l'acte »), mais elle suppose qu'un mariage ait réellement été enregistré. Cette preuve ne légalise pas un simple concubinage — sinon la loi autoriserait le concubinage, ce qu'elle ne fait pas."
+        },
+        {
+            q: "Un conjoint veut vendre seul un immeuble commun d'une valeur de 800.000 FC. Peut-il le faire sans l'accord de l'autre époux ?",
+            a: "Non. Selon l'Art 499 CF, l'accord des deux époux est nécessaire pour aliéner un immeuble commun dont la valeur dépasse 650.000 FC, quel que soit le régime matrimonial."
+        },
+        {
+            q: "Un étranger né en RDC de parents étrangers atteint 18 ans. Peut-il automatiquement devenir congolais ?",
+            a: "Non, ce n'est pas automatique. Il doit manifester PAR ÉCRIT sa volonté d'acquérir la nationalité congolaise et justifier d'une résidence permanente en RDC."
+        }
+    ];
+
+    // ================= LOGIQUE D'ONGLETS =================
+    function switchTab(tabId, btn) {
+        // Cacher tous les contenus
+        document.querySelectorAll('.tab-content').forEach(content => {
+            content.classList.remove('active');
+        });
+        
+        // Retirer la classe active de tous les boutons
+        document.querySelectorAll('.tab-btn').forEach(button => {
+            button.classList.remove('active');
+        });
+        
+        // Afficher le contenu ciblé
+        document.getElementById(tabId).classList.add('active');
+        
+        // Ajouter la classe active au bouton cliqué
+        btn.classList.add('active');
+    }
+
+    // ================= LOGIQUE DES ACCORDÉONS =================
+    function toggleAccordion(element) {
+        element.classList.toggle('open');
+    }
+
+    function renderResume() {
+        const container = document.getElementById('resume-container');
+        container.innerHTML = summaryData.map((chap) => `
+            <div class="accordion-item" onclick="toggleAccordion(this)">
+                <div class="accordion-header">
+                    ${chap.title}
+                    <span class="accordion-icon">▼</span>
+                </div>
+                <div class="accordion-body">
+                    <div class="accordion-content">
+                        <div class="accordion-inner-content">
+                            <ul>
+                                ${chap.content.map(item => `<li>${item}</li>`).join('')}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function renderExercices() {
+        const container = document.getElementById('exercices-container');
+        container.innerHTML = exercisesData.map((ex, index) => `
+            <div class="accordion-item" onclick="toggleAccordion(this)">
+                <div class="accordion-header">
+                    Cas Pratique ${index + 1}
+                    <span class="accordion-icon">▼</span>
+                </div>
+                <div class="accordion-body">
+                    <div class="accordion-content">
+                        <div class="accordion-inner-content">
+                            <p style="color: var(--text-main); font-weight: 500;"><strong>Question :</strong> ${ex.q}</p>
+                            <p style="margin-top: 10px;"><strong>Réponse :</strong> ${ex.a}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    // ================= LOGIQUE DES FLASHCARDS =================
+    let currentCardIndex = 0;
+    let knownCardsCount = 0;
+
+    function renderFlashcard() {
+        const card = flashcardsData[currentCardIndex];
+        
+        // Retirer l'animation de flip si elle est présente
+        const flashcardElement = document.getElementById('flashcard');
+        flashcardElement.classList.remove('is-flipped');
+        
+        // Petit délai pour permettre au flip de se remettre à zéro avant de changer le texte
+        setTimeout(() => {
+            document.getElementById('card-front').innerText = card.q;
+            document.getElementById('card-back').innerText = card.a;
+        }, 150);
+
+        // Mettre à jour les compteurs
+        document.getElementById('flashcard-counter').innerText = `${currentCardIndex + 1} / ${flashcardsData.length}`;
+        document.getElementById('flashcard-known').innerText = `${knownCardsCount} connues`;
+        
+        // Mettre à jour la barre de progression
+        const progressPercent = (currentCardIndex / flashcardsData.length) * 100;
+        document.getElementById('progress-fill').style.width = `${progressPercent}%`;
+    }
+
+    function flipCard() {
+        document.getElementById('flashcard').classList.toggle('is-flipped');
+    }
+
+    function nextCard(isKnown) {
+        if(isKnown) {
+            knownCardsCount++;
+        }
+        
+        if (currentCardIndex < flashcardsData.length - 1) {
+            currentCardIndex++;
+            renderFlashcard();
+        } else {
+            // Fin des cartes
+            document.getElementById('progress-fill').style.width = `100%`;
+            document.getElementById('flashcard-known').innerText = `${knownCardsCount} connues`;
+            
+            setTimeout(() => {
+                alert(`Bravo, vous avez terminé ! Vous connaissez ${knownCardsCount} notions sur ${flashcardsData.length}.`);
+                // Réinitialisation possible ici
+                currentCardIndex = 0;
+                knownCardsCount = 0;
+                renderFlashcard();
+            }, 300);
+        }
+    }
+
+    // ================= INITIALISATION =================
+    window.onload = () => {
+        renderResume();
+        renderExercices();
+        renderFlashcard();
+    };
+
+</script>
+</body>
+</html>
